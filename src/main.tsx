@@ -4,6 +4,12 @@ import './index.css';
 import App, { Spinner } from './App';
 import Login from './components/Login';
 import { useAuthUser } from './data';
+import { inArtifact } from './platform';
+
+// Installable app: cache the app shell for offline use (not inside a claude.ai artifact, which forbids it).
+if (import.meta.env.PROD && !inArtifact && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
 
 function Root() {
   const { user, loading, error } = useAuthUser();

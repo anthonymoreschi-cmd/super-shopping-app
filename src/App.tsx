@@ -220,7 +220,7 @@ export default function App({ user }: { user: AppUser }) {
       />
 
       {mode !== 'family' && (
-        <nav className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+        <nav className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 safe-x">
           <div className="container mx-auto flex items-center px-4 justify-between gap-2">
             <div className="flex items-center overflow-x-auto">
               {lists.map((l) => (
@@ -245,7 +245,7 @@ export default function App({ user }: { user: AppUser }) {
         </nav>
       )}
 
-      <main className={`container mx-auto p-4 ${mode === 'planning' ? 'pb-36' : 'pb-12'}`}>
+      <main className={`container mx-auto p-4 safe-x-pad ${mode === 'planning' ? 'pb-36' : 'pb-12'}`}>
         {error && (
           <div className="mb-4 p-3 rounded-lg bg-orange-50 dark:bg-orange-900/30 text-brand-orange text-sm flex justify-between items-start gap-2">
             <span>{error}</span>

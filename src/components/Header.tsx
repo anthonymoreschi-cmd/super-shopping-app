@@ -72,7 +72,7 @@ export default function Header(p: Props) {
   );
 
   return (
-    <header className="sticky top-0 bg-white dark:bg-slate-800 shadow-md z-40">
+    <header className="sticky top-0 bg-white dark:bg-slate-800 shadow-md z-40 safe-top safe-x">
       <div className="p-2 sm:p-4 border-b border-slate-100 dark:border-slate-700">
         <div className="container mx-auto flex flex-wrap justify-between items-center gap-2">
           <div className="flex items-center gap-2 sm:gap-4">
@@ -164,32 +164,32 @@ export default function Header(p: Props) {
       </div>
 
       {p.itemCount > 0 && p.mode !== 'family' && (
-        <div className="bg-brand-light-blue dark:bg-slate-700 px-4 py-2 flex flex-wrap justify-between items-center gap-3 text-sm">
-          <div className="flex items-center gap-2 font-semibold text-brand-blue-gray dark:text-slate-200">
+        <div className="bg-brand-light-blue dark:bg-slate-700 px-4 py-2 flex flex-nowrap sm:flex-wrap justify-between items-center gap-3 text-sm overflow-x-auto no-scrollbar whitespace-nowrap">
+          <div className="flex items-center gap-2 font-semibold text-brand-blue-gray dark:text-slate-200 flex-shrink-0">
             <ListBulletIcon className="w-4 h-4" />
             <span>{p.itemCount} items</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 flex-shrink-0">
             <button onClick={p.onToggleHideCompleted} className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300 font-medium">
               {p.hideCompleted ? <EyeIcon className="w-4 h-4" /> : <EyeSlashIcon className="w-4 h-4" />}
-              <span>{p.hideCompleted ? 'Show Completed' : 'Hide Completed'}</span>
+              <span>{p.hideCompleted ? 'Show done' : 'Hide done'}</span>
             </button>
             <button onClick={p.onToggleSortByAisle} className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300 font-medium">
               {p.sortByAisle && <CheckIcon className="w-4 h-4 text-brand-orange" />}
-              <span>Sort by Aisle</span>
+              <span>By aisle</span>
             </button>
             <button onClick={p.onToggleSortAZ} className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300 font-medium">
               {p.sortAZ && <CheckIcon className="w-4 h-4 text-brand-orange" />}
-              <span>Sort A-Z</span>
+              <span>A–Z</span>
             </button>
           </div>
-          <div className="flex-grow sm:flex-grow-0 min-w-[150px]">
+          <div className="flex-shrink-0 sm:flex-grow-0 w-40">
             <select
               value=""
               onChange={(e) => e.target.value && p.onJumpToDepartment(e.target.value)}
               className="w-full text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-md px-2 py-1 focus:outline-none focus:ring-1 focus:ring-brand-orange"
             >
-              <option value="">Jump to department...</option>
+              <option value="">Jump to…</option>
               {p.departments.map((d) => (
                 <option key={d} value={d}>{d}</option>
               ))}

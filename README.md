@@ -57,5 +57,12 @@ service cloud.firestore {
 > Note: a Gemini key in a `VITE_` variable ships to the browser. For a public deployment, put the
 > Gemini calls behind a Cloud Function instead.
 
+## Install on a phone
+The app is a Progressive Web App: once it is hosted over HTTPS, open it on your phone and
+- **iPhone (Safari):** Share → Add to Home Screen
+- **Android (Chrome):** menu → Install app
+
+It then opens full-screen from its own icon and works offline (changes sync when you reconnect, with Firebase).
+
 ## Deploy
 `npm run build` and host `dist/` anywhere static (e.g. `firebase deploy` with Firebase Hosting).

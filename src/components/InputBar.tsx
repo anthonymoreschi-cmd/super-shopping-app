@@ -80,7 +80,7 @@ export default function InputBar({ busy, onAddText, onAddLines, onAddImage }: Pr
 
   return (
     <>
-      <footer className="fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 shadow-lg z-30" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <footer className="fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 shadow-lg z-30 safe-x" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <form onSubmit={submit} className="container mx-auto p-4 flex items-center gap-2">
           <input
             value={text}

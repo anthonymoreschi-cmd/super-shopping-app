@@ -174,7 +174,7 @@ export default function ListItem({ item, savedLists, stores, activeStoreId, mode
           type="checkbox"
           checked={item.completed}
           onChange={() => onToggle(item.id)}
-          className="h-5 w-5 rounded accent-brand-blue-gray cursor-pointer flex-shrink-0"
+          className="h-6 w-6 sm:h-5 sm:w-5 rounded accent-brand-blue-gray cursor-pointer flex-shrink-0"
           aria-label={`Mark ${item.name} as ${item.completed ? 'not bought' : 'bought'}`}
         />
         {item.imageUrl && (
