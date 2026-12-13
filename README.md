@@ -69,12 +69,10 @@ Every push to `main` runs `.github/workflows/pages.yml`, which builds the app an
 https://anthonymoreschi-cmd.github.io/super-shopping-app/ (repository Settings → Pages → Source: GitHub Actions).
 Without Firebase settings the hosted app runs in local mode: each phone keeps its own list.
 
-## Deploy (Firebase Hosting)
-Every push to `main` runs `.github/workflows/firebase.yml`, which builds the app and deploys the site and
-`firestore.rules`. It needs:
-- `.env.production` with the Firebase web config (`VITE_FIREBASE_*`). This config is public by design.
-- A repository secret `FIREBASE_SERVICE_ACCOUNT`: the JSON key from Firebase console → Project settings →
-  Service accounts → Generate new private key.
-- Optional secret `VITE_GEMINI_API_KEY` for the AI features.
+## Sign-in and sync (Firebase)
+The GitHub Pages site uses Firebase only for Google sign-in and the Firestore database:
+1. Put the Firebase web config in `.env.production` (public by design) and push.
+2. Firebase console → Authentication → Settings → Authorized domains → add `anthonymoreschi-cmd.github.io`.
+3. Firestore → Rules → paste `firestore.rules` → Publish.
 
-Until both are present the workflow skips the deploy.
+On first sign-in, a list kept on that device before sign-in is carried into the account.

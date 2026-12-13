@@ -44,6 +44,19 @@ const persistable = (d: AppData) => {
   return JSON.parse(JSON.stringify(rest)) as Omit<AppData, 'activeUsers'>; // strips undefined for Firestore
 };
 
+/** A list saved in this browser by local mode, if it has any items, templates or recipes worth keeping. */
+function readLocal(): AppData | null {
+  try {
+    const raw = localStorage.getItem(LOCAL_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw) as AppData;
+    const hasItems = (d.activeLists ?? []).some((l) => l.items?.length);
+    return hasItems || d.recipes?.length || (d.savedLists?.length ?? 0) > 1 ? d : null;
+  } catch {
+    return null;
+  }
+}
+
 /* ---------------------------------- Auth ---------------------------------- */
 
 export function useAuthUser() {
@@ -134,6 +147,15 @@ export function useAppData(user: AppUser, groupId: string | null, online: boolea
       loaded = true;
       clearTimeout(timer);
       setError(null);
+      if (!exists && backend === 'firebase' && !groupId) {
+        // First sign-in on this device: carry over a list kept before sign-in existed.
+        const local = readLocal();
+        if (local) {
+          lastSynced.current = '';
+          setData(normalize(local, user.uid));
+          return;
+        }
+      }
       const next = exists ? normalize(raw as AppData, user.uid) : emptyData(user.uid);
       // Nothing is written until someone actually changes something.
       lastSynced.current = JSON.stringify(persistable(next));
@@ -167,7 +189,7 @@ export function useAppData(user: AppUser, groupId: string | null, online: boolea
       clearTimeout(timer);
       unsub();
     };
-  }, [backend, docPath, user.uid]);
+  }, [backend, docPath, user.uid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Debounced save, only when something changed
   useEffect(() => {
