@@ -11,9 +11,10 @@ import Stores from './components/Stores';
 import FamilySharing from './components/FamilySharing';
 import ListSettings from './components/ListSettings';
 import { auth, firebaseEnabled } from './firebase';
-import { aiEnabled, guessSection, parseImage, parseRecipe, parseRequest } from './gemini';
+import { useAi, guessSection, parseImage, parseRecipe, parseRequest } from './gemini';
 import { SECTIONS, TYPICAL_WEEK, uid, DEFAULT_STORE } from './constants';
 import { useAppData, useFamilyGroupId, useOnline, useTheme } from './data';
+import { ask, ConfirmHost } from './confirm';
 import type { AppData, AppUser, GroceryItem, MealEntry, Mode, ParsedItem } from './types';
 
 const Spinner = ({ label }: { label?: string }) => (
@@ -28,6 +29,7 @@ const Spinner = ({ label }: { label?: string }) => (
 
 export default function App({ user }: { user: AppUser }) {
   const online = useOnline();
+  const aiEnabled = useAi().text;
   const [theme, setTheme] = useTheme();
   const [groupId, setGroupId] = useFamilyGroupId(user, online);
   const { data, setData, saving, error, setError } = useAppData(user, groupId, online);
@@ -117,8 +119,8 @@ export default function App({ user }: { user: AppUser }) {
   const toggleItem = (id: string) => setItems((cur) => cur.map((i) => (i.id === id ? { ...i, completed: !i.completed } : i)));
   const deleteItem = (id: string) => setItems((cur) => cur.filter((i) => i.id !== id));
   const updateItem = (id: string, patch: Partial<GroceryItem>) => setItems((cur) => cur.map((i) => (i.id === id ? { ...i, ...patch, isNew: false } : i)));
-  const clearList = () => {
-    if (items.length && confirm(`Remove all ${items.length} items from "${currentList?.name}"?`)) setItems(() => []);
+  const clearList = async () => {
+    if (items.length && (await ask(`Remove all ${items.length} items from "${currentList?.name}"?`, 'Clear list'))) setItems(() => []);
   };
 
   /* --------------------------- Lists & templates --------------------------- */
@@ -130,10 +132,10 @@ export default function App({ user }: { user: AppUser }) {
     setListSettingsOpen(true);
   };
 
-  const loadTemplate = (id: string) => {
+  const loadTemplate = async (id: string) => {
     const t = data?.savedLists.find((s) => s.id === id);
     if (!t) return;
-    if (items.length && !confirm(`Replace the ${items.length} items in "${currentList?.name}" with "${t.name}"?`)) return;
+    if (items.length && !(await ask(`Replace the ${items.length} items in "${currentList?.name}" with "${t.name}"?`, 'Replace'))) return;
     setItems(() => t.items.map((i) => ({ ...i, id: uid(), completed: false, addedBy })));
   };
 
@@ -182,7 +184,7 @@ export default function App({ user }: { user: AppUser }) {
     return [...SECTIONS.filter((s) => present.has(s)), ...[...present].filter((s) => !SECTIONS.includes(s))];
   }, [items]);
 
-  if (!data) return <Spinner label="Loading your data..." />;
+  if (!data) return <Spinner label={error ?? 'Loading your data...'} />;
 
   return (
     <div className="min-h-screen font-sans text-brand-blue-gray dark:text-slate-300 bg-slate-50 dark:bg-slate-900">
@@ -322,6 +324,8 @@ export default function App({ user }: { user: AppUser }) {
           </div>
         </div>
       )}
+
+      <ConfirmHost />
 
       {listSettingsOpen && currentList && (
         <ListSettings

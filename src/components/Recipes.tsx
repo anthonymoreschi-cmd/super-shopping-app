@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BookOpenIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 import Panel from './Panel';
 import Modal, { btnDark, btnPrimary, btnSecondary, label, textInput } from './Modal';
-import { aiEnabled } from '../gemini';
+import { useAi } from '../gemini';
 import type { Recipe } from '../types';
 
 interface Props {
@@ -14,6 +14,7 @@ interface Props {
 }
 
 export default function Recipes({ recipes, busy, onParse, onSave, onDelete }: Props) {
+  const aiEnabled = useAi().text;
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [content, setContent] = useState('');

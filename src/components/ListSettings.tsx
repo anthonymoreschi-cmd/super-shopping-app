@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CheckIcon, TrashIcon } from '@heroicons/react/24/outline';
 import Modal, { label, textInput } from './Modal';
+import { ask } from '../confirm';
 import type { ActiveList } from '../types';
 
 interface Props {
@@ -20,7 +21,7 @@ export default function ListSettings({ list, canDelete, onClose, onSave, onDelet
       footer={
         <>
           <button
-            onClick={() => confirm(`Delete "${list.name}"?`) && onDelete(list.id)}
+            onClick={async () => (await ask(`Delete "${list.name}" and all its items?`, 'Delete')) && onDelete(list.id)}
             disabled={!canDelete}
             title={canDelete ? undefined : 'You need at least one list'}
             className="flex items-center gap-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 px-3 py-2 rounded-md text-sm disabled:opacity-40 disabled:cursor-not-allowed"

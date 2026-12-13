@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CalendarDaysIcon, ExclamationTriangleIcon, PlusCircleIcon, XCircleIcon } from '@heroicons/react/24/outline';
 import Panel from './Panel';
 import { DAYS, MEALS } from '../constants';
-import { aiEnabled } from '../gemini';
+import { useAi } from '../gemini';
 import type { MealEntry, MealPlan, Recipe } from '../types';
 
 interface Props {
@@ -14,6 +14,7 @@ interface Props {
 }
 
 export default function MealPlanner({ recipes, mealPlan, busy, onSetMeal, onAddAllToList }: Props) {
+  const aiEnabled = useAi().text;
   const [picker, setPicker] = useState<{ day: string; meal: string } | null>(null);
   const [custom, setCustom] = useState('');
   const pickerRef = useRef<HTMLDivElement>(null);

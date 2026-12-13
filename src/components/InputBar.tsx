@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { CameraIcon, ClipboardDocumentListIcon, PlusIcon } from '@heroicons/react/24/outline';
 import Modal, { btnPrimary, btnSecondary } from './Modal';
-import { aiEnabled } from '../gemini';
+import { useAi } from '../gemini';
 
 interface Props {
   busy: boolean;
@@ -38,6 +38,7 @@ function shrinkImage(file: File): Promise<string> {
 const round = 'text-white p-3 rounded-full hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:bg-slate-400 disabled:cursor-not-allowed transition-all flex-shrink-0';
 
 export default function InputBar({ busy, onAddText, onAddLines, onAddImage }: Props) {
+  const ai = useAi();
   const [text, setText] = useState('');
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasted, setPasted] = useState('');
@@ -84,7 +85,7 @@ export default function InputBar({ busy, onAddText, onAddLines, onAddImage }: Pr
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={busy ? 'Working...' : aiEnabled ? "e.g., 'Milk' or 'Ingredients for spaghetti bolognese'" : "e.g., 'Milk'"}
+            placeholder={busy ? 'Working...' : ai.text ? "e.g., 'Milk' or 'Ingredients for spaghetti bolognese'" : "e.g., 'Milk'"}
             className="flex-grow w-full px-4 py-3 border border-slate-300 dark:border-slate-600 rounded-full focus:outline-none focus:ring-2 focus:ring-brand-orange bg-white dark:bg-slate-900 text-black dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
             disabled={busy}
             aria-label="Add to list"
@@ -93,7 +94,7 @@ export default function InputBar({ busy, onAddText, onAddLines, onAddImage }: Pr
           <button type="button" onClick={() => setPasteOpen(true)} className={`${round} bg-brand-blue-gray focus:ring-brand-blue-gray`} disabled={busy} aria-label="Paste list" title="Paste a list of items">
             <ClipboardDocumentListIcon className="w-6 h-6" />
           </button>
-          {aiEnabled && (
+          {ai.images && (
             <button type="button" onClick={() => fileRef.current?.click()} className={`${round} bg-brand-blue-gray focus:ring-brand-blue-gray`} disabled={busy} aria-label="Add item from photo" title="Add item from a photo">
               <CameraIcon className="w-6 h-6" />
             </button>

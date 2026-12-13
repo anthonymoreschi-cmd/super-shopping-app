@@ -3,6 +3,7 @@ import { addDoc, arrayRemove, arrayUnion, collection, deleteDoc, doc, getDocs, q
 import { httpsCallable } from 'firebase/functions';
 import { CheckCircleIcon, EnvelopeIcon, UserGroupIcon, UserPlusIcon, XCircleIcon, TrashIcon, ArrowLeftIcon } from '@heroicons/react/24/outline';
 import { db, functions } from '../firebase';
+import { ask } from '../confirm';
 import type { AppUser, FamilyGroup } from '../types';
 
 interface Props {
@@ -105,8 +106,8 @@ export default function FamilySharing({ user, groupId, onGroupChange, onBack }: 
       } else setGroup({ ...group, memberEmails: group.memberEmails.filter((m) => m !== e) });
     }, 'Failed to remove member.');
 
-  const deleteGroup = () => {
-    if (!group || !confirm(`Delete "${group.name}"? Members will go back to their personal lists.`)) return;
+  const deleteGroup = async () => {
+    if (!group || !(await ask(`Delete "${group.name}"? Members will go back to their personal lists.`, 'Delete'))) return;
     run(async () => {
       await deleteDoc(doc(db!, 'familyGroups', group.id));
       setGroup(null);

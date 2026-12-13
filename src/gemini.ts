@@ -1,14 +1,47 @@
+import { useEffect, useState } from 'react';
 import { SECTIONS } from './constants';
+import { samplePromise, type Sample } from './platform';
 import type { ParsedItem } from './types';
 
 const API_KEY = import.meta.env.VITE_GEMINI_API_KEY as string | undefined;
-export const aiEnabled = Boolean(API_KEY);
+
+// Inside a claude.ai artifact, Claude answers instead of Gemini.
+let sample: Sample | null = null;
+let sampleImages = false;
+const sampleReady = samplePromise.then(async (s) => {
+  sample = s;
+  if (s) sampleImages = Boolean(await s.limits().then((l) => l.images).catch(() => false));
+});
+
+/** Which AI features are available: typed/recipe parsing, and photo recognition. */
+export function useAi() {
+  const [state, setState] = useState({ text: Boolean(API_KEY || sample), images: Boolean(API_KEY || sampleImages) });
+  useEffect(() => {
+    sampleReady.then(() => setState({ text: Boolean(API_KEY || sample), images: Boolean(API_KEY || sampleImages) }));
+  }, []);
+  return state;
+}
+
+const toBlob = (base64: string, mimeType: string) =>
+  new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type: mimeType });
 
 const MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-001'];
 
 type Part = { text: string } | { inlineData: { data: string; mimeType: string } };
 
 async function generate(prompt: string, image?: Part): Promise<string> {
+  if (sample) {
+    const img = image && 'inlineData' in image ? [toBlob(image.inlineData.data, image.inlineData.mimeType)] : undefined;
+    try {
+      const res = await sample(prompt, { modelTier: 'quick', ...(img ? { images: img } : {}) });
+      return res.text;
+    } catch (e) {
+      const err = e as { code?: string; message?: string };
+      if (err.code === 'rate_limited') throw new Error('Claude is busy right now. Try again in a minute.');
+      if (err.code === 'not_granted') throw new Error('AI help was not allowed for this page.');
+      throw new Error(err.message || 'The AI request failed.');
+    }
+  }
   if (!API_KEY) throw new Error('AI features need a Gemini API key (VITE_GEMINI_API_KEY).');
   let lastError: unknown;
   for (const model of MODELS) {
@@ -34,8 +67,13 @@ async function generate(prompt: string, image?: Part): Promise<string> {
   throw lastError instanceof Error ? lastError : new Error('All AI models failed.');
 }
 
-const stripFences = (s: string) =>
-  s.trim().replace(/^```(?:json)?/, '').replace(/```$/, '').trim();
+/** Pull the JSON array out of a model reply, ignoring any prose or code fences around it. */
+const stripFences = (s: string) => {
+  const t = s.trim();
+  const a = t.indexOf('[');
+  const b = t.lastIndexOf(']');
+  return a >= 0 && b > a ? t.slice(a, b + 1) : t;
+};
 
 const clean = (raw: unknown): ParsedItem[] => {
   if (!Array.isArray(raw)) return [];

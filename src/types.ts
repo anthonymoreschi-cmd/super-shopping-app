@@ -49,8 +49,8 @@ export type MealPlan = Record<string, Record<string, MealEntry>>;
 
 export interface StoreLocation {
   address: string;
-  lat: number;
-  lng: number;
+  lat?: number;
+  lng?: number;
 }
 
 export interface Store {

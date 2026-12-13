@@ -4,10 +4,11 @@ import {
   doc, onSnapshot, setDoc, runTransaction, collection, query, where, getDocs,
 } from 'firebase/firestore';
 import { auth, db, firebaseEnabled } from './firebase';
+import { dbPromise, inArtifact, type ArtifactDb } from './platform';
 import { DEFAULT_STORE, TYPICAL_WEEK } from './constants';
 import type { ActiveUser, AppData, AppUser } from './types';
 
-export const LOCAL_USER: AppUser = { uid: 'local', email: null, displayName: 'You', photoURL: null };
+export const LOCAL_USER: AppUser = { uid: 'local', email: null, displayName: null, photoURL: null };
 const LOCAL_KEY = 'super-shopping-app:data';
 const PRESENCE_WINDOW = 5 * 60 * 1000;
 
@@ -84,19 +85,37 @@ export function useFamilyGroupId(user: AppUser, online: boolean) {
 
 /* ------------------------------- App data -------------------------------- */
 
+export type Backend = 'firebase' | 'artifact' | 'local';
+const ARTIFACT_DOC = 'lists/app';
+let artifactDb: ArtifactDb | null = null;
+
+/** Which storage the app uses: Firebase if configured, the artifact's shared db inside claude.ai, else this browser. */
+function useBackend() {
+  const [backend, setBackend] = useState<Backend | null>(firebaseEnabled ? 'firebase' : inArtifact ? null : 'local');
+  useEffect(() => {
+    if (backend) return;
+    dbPromise.then((d) => {
+      artifactDb = d;
+      setBackend(d ? 'artifact' : 'local');
+    });
+  }, [backend]);
+  return backend;
+}
+
 export function useAppData(user: AppUser, groupId: string | null, online: boolean) {
+  const backend = useBackend();
   const [data, setData] = useState<AppData | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const lastSynced = useRef<string>('');
 
-  const docRef = db ? doc(db, groupId ? 'familyGroups' : 'users', groupId ?? user.uid) : null;
-  const docPath = docRef?.path;
+  const docPath = backend === 'firebase' ? `${groupId ? 'familyGroups' : 'users'}/${groupId ?? user.uid}` : backend === 'artifact' ? ARTIFACT_DOC : null;
 
   // Load / subscribe
   useEffect(() => {
     setData(null);
-    if (!db || !docPath) {
+    if (!backend) return;
+    if (backend === 'local') {
       let stored: AppData;
       try {
         const raw = localStorage.getItem(LOCAL_KEY);
@@ -108,47 +127,74 @@ export function useAppData(user: AppUser, groupId: string | null, online: boolea
       setData(stored);
       return;
     }
-    return onSnapshot(
-      doc(db, docPath),
-      (snap) => {
-        // Our own pending writes are already reflected in local state.
-        if (snap.metadata.hasPendingWrites) return;
-        const next = snap.exists() ? normalize(snap.data() as AppData, user.uid) : emptyData(user.uid);
-        lastSynced.current = snap.exists() ? JSON.stringify(persistable(next)) : '';
-        setData(next);
-      },
-      (e) => {
-        console.error('Failed to load data', e);
-        setError('Could not load your data. If you are offline, you may need to connect once to sync.');
-        setData(emptyData(user.uid));
-      },
-    );
-  }, [docPath, user.uid]);
 
-  // Debounced save
+    let loaded = false;
+    const timer = setTimeout(() => !loaded && setError('Still loading your list. Check your connection.'), 10_000);
+    const apply = (exists: boolean, raw: unknown) => {
+      loaded = true;
+      clearTimeout(timer);
+      setError(null);
+      const next = exists ? normalize(raw as AppData, user.uid) : emptyData(user.uid);
+      // Nothing is written until someone actually changes something.
+      lastSynced.current = JSON.stringify(persistable(next));
+      setData(next);
+    };
+    const fail = (e: unknown) => {
+      console.error('Failed to load data', e);
+      clearTimeout(timer);
+      setError('Could not load your data. If you are offline, you may need to connect once to sync.');
+    };
+
+    let unsub: () => void;
+    if (backend === 'firebase') {
+      unsub = onSnapshot(
+        doc(db!, docPath!),
+        (snap) => {
+          if (snap.metadata.hasPendingWrites) return; // our own write, already in local state
+          if (!snap.exists() && snap.metadata.fromCache) return; // cache miss is not "empty"
+          apply(snap.exists(), snap.data());
+        },
+        fail,
+      );
+    } else {
+      unsub = artifactDb!.doc(ARTIFACT_DOC).onSnapshot((snap) => {
+        if (snap.metadata?.hasPendingWrites) return;
+        if (!snap.exists && snap.metadata?.fromCache) return;
+        apply(snap.exists, snap.exists ? snap.data() : null);
+      }, fail);
+    }
+    return () => {
+      clearTimeout(timer);
+      unsub();
+    };
+  }, [backend, docPath, user.uid]);
+
+  // Debounced save, only when something changed
   useEffect(() => {
-    if (!data) return;
+    if (!data || !backend) return;
     const payload = persistable(data);
     const json = JSON.stringify(payload);
     if (json === lastSynced.current) return;
     setSaving(true);
     const t = setTimeout(async () => {
       try {
-        if (db && docPath) await setDoc(doc(db, docPath), payload, { merge: true });
+        if (backend === 'firebase') await setDoc(doc(db!, docPath!), payload, { merge: true });
+        else if (backend === 'artifact') await artifactDb!.doc(ARTIFACT_DOC).set(payload);
         else localStorage.setItem(LOCAL_KEY, json);
         lastSynced.current = json;
       } catch (e) {
         console.error('Failed to save', e);
-        setError('There was a problem saving your data.');
+        const msg = (e as { message?: string }).message;
+        setError(`There was a problem saving your changes${msg ? `: ${msg}` : '.'}`);
       }
       setSaving(false);
-    }, db ? 2000 : 400);
+    }, backend === 'local' ? 400 : 1200);
     return () => clearTimeout(t);
-  }, [data, docPath]);
+  }, [data, backend, docPath]);
 
   // Presence heartbeat: who else has the list open right now
   useEffect(() => {
-    if (!db || !docPath || !online) return;
+    if (backend !== 'firebase' || !docPath || !online) return;
     const beat = async () => {
       try {
         await runTransaction(db!, async (tx) => {
@@ -170,9 +216,9 @@ export function useAppData(user: AppUser, groupId: string | null, online: boolea
     beat();
     const i = setInterval(beat, 60_000);
     return () => clearInterval(i);
-  }, [docPath, online, user]);
+  }, [backend, docPath, online, user]);
 
-  return { data, setData, saving, error, setError };
+  return { data, setData, saving, error, setError, backend };
 }
 
 export function useOnline() {

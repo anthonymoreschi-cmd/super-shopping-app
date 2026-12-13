@@ -13,6 +13,10 @@ npm run dev
 
 With no `.env`, the app runs in **local mode**: no sign-in, and data is saved in this browser.
 
+**As a claude.ai artifact:** publish the contents of `dist/` and declare the `db` and `sample` capabilities.
+The list is then stored in the artifact's database (shared with everyone the artifact is shared with), and Claude
+powers the AI features in place of Gemini. Store address search is replaced by typing the address.
+
 ## Optional services
 
 | Setting | What it turns on |

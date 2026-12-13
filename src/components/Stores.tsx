@@ -4,6 +4,7 @@ import { StarIcon as StarSolid } from '@heroicons/react/24/solid';
 import Panel from './Panel';
 import Modal, { btnDark, btnSecondary, label, textInput } from './Modal';
 import { DEFAULT_STORE } from '../constants';
+import { inArtifact } from '../platform';
 import type { Store, StoreLocation } from '../types';
 
 interface Props {
@@ -39,6 +40,7 @@ function StoreForm({ store, onClose, onSave }: { store: Store | null; onClose: (
   const [location, setLocation] = useState<StoreLocation | undefined>(store?.location);
   const [floorPlanUrl, setFloorPlanUrl] = useState(store?.floorPlanUrl);
   const [search, setSearch] = useState('');
+  const [address, setAddress] = useState(store?.location?.address ?? '');
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,6 +53,7 @@ function StoreForm({ store, onClose, onSave }: { store: Store | null; onClose: (
       try {
         const found = await findLocation(q);
         setLocation(found.location);
+        setAddress(found.location.address);
         setName((n) => n.trim() || found.name);
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Could not find location.');
@@ -78,7 +81,7 @@ function StoreForm({ store, onClose, onSave }: { store: Store | null; onClose: (
           <span />
           <div className="flex gap-2">
             <button onClick={onClose} className={btnSecondary}>Cancel</button>
-            <button onClick={() => name.trim() && onSave({ name: name.trim(), location, floorPlanUrl })} disabled={!name.trim()} className={btnDark}>Save</button>
+            <button onClick={() => name.trim() && onSave({ name: name.trim(), location: address.trim() ? (location?.address === address.trim() ? location : { address: address.trim() }) : undefined, floorPlanUrl })} disabled={!name.trim()} className={btnDark}>Save</button>
           </div>
         </>
       }
@@ -87,6 +90,7 @@ function StoreForm({ store, onClose, onSave }: { store: Store | null; onClose: (
         <label htmlFor="store-name" className={label}>Store Name</label>
         <input id="store-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g., Trader Joe's" className={textInput} />
       </div>
+      {!inArtifact && (
       <div>
         <label htmlFor="store-search" className={label}>Find Location</label>
         <div className="relative">
@@ -103,6 +107,11 @@ function StoreForm({ store, onClose, onSave }: { store: Store | null; onClose: (
             </div>
           </div>
         )}
+      </div>
+      )}
+      <div>
+        <label htmlFor="store-address" className={label}>Address</label>
+        <input id="store-address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="e.g., 123 Main St, Springfield" className={textInput} />
       </div>
       <div>
         <span className={label}>Upload Floor Plan</span>
