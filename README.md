@@ -64,5 +64,12 @@ The app is a Progressive Web App: once it is hosted over HTTPS, open it on your 
 
 It then opens full-screen from its own icon and works offline (changes sync when you reconnect, with Firebase).
 
-## Deploy
-`npm run build` and host `dist/` anywhere static (e.g. `firebase deploy` with Firebase Hosting).
+## Deploy (Firebase Hosting)
+Every push to `main` runs `.github/workflows/firebase.yml`, which builds the app and deploys the site and
+`firestore.rules`. It needs:
+- `.env.production` with the Firebase web config (`VITE_FIREBASE_*`). This config is public by design.
+- A repository secret `FIREBASE_SERVICE_ACCOUNT`: the JSON key from Firebase console → Project settings →
+  Service accounts → Generate new private key.
+- Optional secret `VITE_GEMINI_API_KEY` for the AI features.
+
+Until both are present the workflow skips the deploy.

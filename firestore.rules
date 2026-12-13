@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Each person's own lists, recipes, stores and meal plan.
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // A family group holds its member emails and the shared data.
+    match /familyGroups/{groupId} {
+      function signedIn() { return request.auth != null && request.auth.token.email != null; }
+      function isMember() { return signedIn() && request.auth.token.email.lower() in resource.data.memberEmails; }
+
+      allow get, list: if isMember();
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.auth.token.email.lower() in request.resource.data.memberEmails;
+      allow update: if isMember();
+      allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}
