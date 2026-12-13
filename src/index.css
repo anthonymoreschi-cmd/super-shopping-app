@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-brand-blue-gray: #334155;
+  --color-brand-light-blue: #e0f2fe;
+  --color-brand-orange: #f97316;
+  --color-brand-primary: #2563eb;
+  --color-brand-secondary: #64748b;
+  --color-brand-cream: #fff7ed;
+}
+
+html, body { -webkit-tap-highlight-color: transparent; }
