@@ -64,6 +64,11 @@ The app is a Progressive Web App: once it is hosted over HTTPS, open it on your 
 
 It then opens full-screen from its own icon and works offline (changes sync when you reconnect, with Firebase).
 
+## Deploy (GitHub Pages)
+Every push to `main` runs `.github/workflows/pages.yml`, which builds the app and publishes it to
+https://anthonymoreschi-cmd.github.io/super-shopping-app/ (repository Settings → Pages → Source: GitHub Actions).
+Without Firebase settings the hosted app runs in local mode: each phone keeps its own list.
+
 ## Deploy (Firebase Hosting)
 Every push to `main` runs `.github/workflows/firebase.yml`, which builds the app and deploys the site and
 `firestore.rules`. It needs:
